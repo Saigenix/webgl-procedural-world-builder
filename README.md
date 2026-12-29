@@ -4,6 +4,8 @@ An endless, empty, flooded underground passage to wander through in the
 browser. Everything you see and hear is generated in code from a seed: share
 the page address and the other person gets the same place.
 
+Play it: https://saigenix.github.io/webgl-procedural-world-builder/
+
 ## Run it
 
 ```sh
@@ -12,6 +14,9 @@ npm run dev      # local preview
 npm test         # layout, collision, streaming and quality tests
 npm run build    # static site in dist/
 ```
+
+Every push to `main` is tested, built and put online by
+`.github/workflows/deploy.yml`.
 
 ## Controls
 
