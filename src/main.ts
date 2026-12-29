@@ -6,7 +6,7 @@ import { Player } from './player';
 import { LEVELS, QualityWatch } from './quality';
 import { Sound } from './sound';
 import { makeTextures } from './textures';
-import { UNDERWATER_LAYER, World, makeWater } from './world';
+import { UNDERWATER_LAYER, World, makeBackdrop, makeWater } from './world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('view'), enter = $<HTMLButtonElement>('enter'), mute = $<HTMLButtonElement>('mute');
@@ -19,7 +19,8 @@ let seedText = params.get('seed');
 if (!seedText) {
   seedText = Math.random().toString(36).slice(2, 8);
   params.set('seed', seedText);
-  history.replaceState(null, '', `?${params}`);
+  // Embedded pages may not be allowed to change the address; the world still works.
+  try { history.replaceState(null, '', `?${params}`); } catch { /* fine */ }
 }
 
 function stop(text: string, detail: string): void {
@@ -48,9 +49,7 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
   renderer.toneMappingExposure = 1.15;
 
   const scene = new THREE.Scene();
-  const background = new THREE.Color();
-  scene.background = background;
-  const camera = new THREE.PerspectiveCamera(66, 1, 0.05, 90);
+  const camera = new THREE.PerspectiveCamera(66, 1, 0.05, 100);
   camera.rotation.order = 'YXZ';
   camera.layers.enable(UNDERWATER_LAYER);
 
@@ -60,7 +59,8 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
   uniforms.uTintPhase.value.set(1.2 + (seed % 97) / 140, 1.2 + (seed % 89) / 130);
   const world = new World(scene, seed, uniforms, tex);
   const water = makeWater(scene, uniforms, camera);
-  scene.add(water);
+  const backdrop = makeBackdrop(uniforms);
+  scene.add(water, backdrop);
 
   const player = new Player(seed);
   const input = new Input(canvas, $('stick'));
@@ -165,8 +165,8 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
     uniforms.uTime.value = time;
     uniforms.uFlicker.value.set(calm.matches ? 1 : flicker(time, 0), calm.matches ? 1 : flicker(time, 40));
     const tint = tintAt(player.x, player.z, uniforms.uTintPhase.value);
-    background.setRGB(tint[0] * 0.3, tint[1] * 0.3, tint[2] * 0.3);
-    uniforms.uFogColor.value.copy(background);
+    uniforms.uFogColor.value.setRGB(tint[0] * 0.3, tint[1] * 0.3, tint[2] * 0.3);
+    backdrop.position.copy(camera.position);
     water.position.set(player.x, 0, player.z);
 
     world.update(player.x, player.z, 4);

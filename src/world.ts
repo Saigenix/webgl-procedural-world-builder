@@ -117,3 +117,25 @@ export function makeWater(scene: THREE.Scene, uniforms: Uniforms, camera: THREE.
   };
   return water;
 }
+
+/** Fills everything beyond the haze with the haze's own colour, treated exactly like the surfaces. */
+export function makeBackdrop(uniforms: Uniforms): THREE.Mesh {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(90, 90, 90),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: { uFogColor: uniforms.uFogColor },
+      vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uFogColor;
+        void main() {
+          gl_FragColor = vec4(uFogColor, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    }),
+  );
+  mesh.renderOrder = -1;
+  mesh.frustumCulled = false;
+  return mesh;
+}
