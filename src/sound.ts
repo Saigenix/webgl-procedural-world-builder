@@ -1,4 +1,3 @@
-/** All sound is made in the browser: lamp hum, drips and wading. */
 export class Sound {
   private ctx: AudioContext | null = null;
   private out!: GainNode;
@@ -7,7 +6,6 @@ export class Sound {
   private nextDrip = 0;
   muted = false;
 
-  /** Must be called from a tap or click. Failing just means silence. */
   start(): void {
     if (this.ctx) {
       void this.ctx.resume().catch(() => {});
@@ -22,7 +20,6 @@ export class Sound {
       const n = this.noise.getChannelData(0);
       for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
 
-      // A long tiled tunnel: noise fading out over three seconds, muffled as it goes.
       const room = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate);
       for (let c = 0; c < 2; c++) {
         const d = room.getChannelData(c);
@@ -66,7 +63,6 @@ export class Sound {
     air.start();
   }
 
-  /** Call every frame; drips happen at random. */
   update(): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running' || ctx.currentTime < this.nextDrip) return;

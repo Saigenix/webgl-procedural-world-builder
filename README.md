@@ -45,4 +45,4 @@ Every push to `main` is tested, built and put online by
 | `src/player.ts`, `src/input.ts` | Walking, collision, keyboard, mouse, touch |
 | `src/sound.ts` | Hum, drips and footsteps |
 
-The design is in `docs/superpowers/specs/`.
+Everything about how it works is in [docs/SOUL.md](docs/SOUL.md).

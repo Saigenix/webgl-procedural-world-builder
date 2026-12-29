@@ -1,22 +1,17 @@
-/** Turns a cell into a floor plan: walls, lamps, panels and steps. No graphics code here. */
 import { type Cell, DIRS, cellAt, rand } from './layout';
 
 export const CELL = 12;
 export const HALF = CELL / 2;
-/** Half the width of a passage and of a hall. */
 export const PASSAGE = 2.5;
 export const HALL = 5.7;
-/** Heights are measured from the water surface, which is 0 everywhere. */
 export const FLOOR = -0.28;
 export const LANDING = 0.3;
 export const CEILING = 3.0;
-/** The slope between wall and ceiling starts here and reaches this far in. */
 export const SLOPE_Y = 2.35;
 export const SLOPE_IN = 0.65;
 export const STEP_RISE = 0.145;
 export const STEP_DEPTH = 0.35;
 
-/** A wall from a to b. (nx, nz) points into the passage. */
 export interface Wall {
   ax: number; az: number; bx: number; bz: number;
   nx: number; nz: number;
@@ -26,9 +21,7 @@ export interface Wall {
 export type LampState = 'on' | 'flickerA' | 'flickerB' | 'dead';
 export interface Lamp {
   x: number; y: number; z: number;
-  /** Direction the lamp faces. */
   nx: number; ny: number; nz: number;
-  /** Horizontal direction of its long side. */
   tx: number; tz: number;
   state: LampState;
 }
@@ -36,7 +29,6 @@ export interface Lamp {
 export interface Panel {
   x: number; z: number; nx: number; nz: number;
   width: number; height: number; y: number;
-  /** Picture number in the panel texture: 0-4 posters, 5-7 glowing signs. */
   image: number;
   glow: number;
 }
@@ -54,7 +46,6 @@ export function planWalls(cell: Cell): Wall[] {
   const r = cell.kind === 'hall' ? HALL : PASSAGE;
   const walls: Wall[] = [];
   DIRS.forEach(([dx, dz], d) => {
-    // (sx, sz) runs along this side of the room.
     const sx = -dz, sz = dx;
     const add = (a: number, b: number, out: number) =>
       walls.push({ ax: dx * out + sx * a, az: dz * out + sz * a, bx: dx * out + sx * b, bz: dz * out + sz * b, nx: -dx, nz: -dz });
@@ -87,7 +78,6 @@ export function planWalls(cell: Cell): Wall[] {
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
-/** Joins walls that continue each other in a straight line. */
 function mergeWalls(input: Wall[]): Wall[] {
   const walls = input.map((w) => ({ ...w }));
   for (let i = 0; i < walls.length; i++)
@@ -108,7 +98,6 @@ function mergeWalls(input: Wall[]): Wall[] {
   return walls;
 }
 
-/** How far each end of a wall's inset line moves along the wall, per metre of inset. */
 export function wallEnds(walls: Wall[], w: Wall): { a: number; b: number; aFree: boolean; bFree: boolean } {
   const len = Math.hypot(w.bx - w.ax, w.bz - w.az);
   const tx = (w.bx - w.ax) / len, tz = (w.bz - w.az) / len;
@@ -146,7 +135,6 @@ export function planCell(seed: number, cell: Cell): Plan {
     const tx = (w.bx - w.ax) / len, tz = (w.bz - w.az) / len;
     const ends = wallEnds(walls, w);
     const a0 = Math.max(0, ends.a) * SLOPE_IN, b0 = len - Math.max(0, -ends.b) * SLOPE_IN;
-    // Position along the wall on the cell's own grid, so spacing carries on between cells.
     const start = w.ax * tx + w.az * tz;
     for (const g of [-4.5, -1.5, 1.5, 4.5]) {
       const t = g - start;
@@ -180,7 +168,6 @@ export function planCell(seed: number, cell: Cell): Plan {
   return { walls, lamps, panels };
 }
 
-/** Floor height at a point given relative to the cell's centre. */
 export function floorHeight(cell: Cell, lx: number, lz: number): number {
   if (cell.kind !== 'landing') return FLOOR;
   const a = Math.abs(cell.open[0] ? lz : lx);
@@ -189,7 +176,6 @@ export function floorHeight(cell: Cell, lx: number, lz: number): number {
   return step >= 4 ? FLOOR : LANDING - STEP_RISE * step;
 }
 
-/** Finds the walls of nearby cells, remembering recent ones. */
 export class WallMap {
   private cache = new Map<string, { cell: Cell; walls: Wall[] }>();
   constructor(private seed: number) {}

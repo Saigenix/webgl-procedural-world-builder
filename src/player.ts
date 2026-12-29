@@ -3,13 +3,10 @@ import { CELL, FLOOR, WallMap, floorHeight } from './plan';
 const RADIUS = 0.42;
 const SUBSTEP = 0.12;
 
-/** Position and collision. Input and camera live elsewhere. */
 export class Player {
   x = 0;
   z = 0;
-  /** Smoothed floor height under the player. */
   floor = FLOOR;
-  /** Total distance actually walked, used for footsteps and head movement. */
   walked = 0;
   private walls: WallMap;
 
@@ -17,7 +14,6 @@ export class Player {
     this.walls = new WallMap(seed);
   }
 
-  /** Moves in direction (dx, dz), length 0 to 1, at a speed in metres per second. */
   move(dx: number, dz: number, speed: number, dt: number): void {
     const dist = Math.hypot(dx, dz) * speed * dt;
     if (dist > 0) {
@@ -37,7 +33,6 @@ export class Player {
 
   private collide(): void {
     const cx = Math.round(this.x / CELL), cz = Math.round(this.z / CELL);
-    // Two passes settle inside corners, where one push can move into the other wall.
     for (let pass = 0; pass < 2; pass++)
       for (let ix = cx - 1; ix <= cx + 1; ix++)
         for (let iz = cz - 1; iz <= cz + 1; iz++)

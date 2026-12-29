@@ -1,4 +1,3 @@
-/** Every picture in the project is drawn here; nothing is downloaded. */
 import * as THREE from 'three';
 
 const hash = (x: number, y: number, s: number) => {
@@ -12,7 +11,6 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Noise that repeats every `period` units, so textures tile without seams. */
 function noise(x: number, y: number, period: number, s: number): number {
   const ix = Math.floor(x), iy = Math.floor(y);
   const fx = x - ix, fy = y - iy;
@@ -45,7 +43,6 @@ function finish(data: Uint8Array, size: number, srgb: boolean): THREE.DataTextur
   return t;
 }
 
-/** Colour (0-1, sRGB) and surface tilt for each point of a repeating square. */
 function paint(size: number, at: (u: number, v: number) => Pixel) {
   const color = new Uint8Array(size * size * 4), normal = new Uint8Array(size * size * 4);
   const byte = (x: number) => Math.min(255, Math.max(0, Math.round(x * 255)));
@@ -122,7 +119,6 @@ function grime() {
   return t;
 }
 
-/** Posters and signs with made-up lettering: 4 columns by 2 rows. */
 function panels(): THREE.CanvasTexture {
   const S = 256;
   const canvas = document.createElement('canvas');
@@ -130,7 +126,6 @@ function panels(): THREE.CanvasTexture {
   canvas.height = S * 2;
   const g = canvas.getContext('2d')!;
   const glyph = (x: number, y: number, s: number, id: number) => {
-    // Random strokes between points of a 3 by 3 grid: looks like writing, says nothing.
     g.beginPath();
     for (let i = 0; i < 4; i++) {
       const p = (k: number) => Math.floor(hash(id, i * 2 + k, 61) * 9);

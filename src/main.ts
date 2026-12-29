@@ -19,8 +19,7 @@ let seedText = params.get('seed');
 if (!seedText) {
   seedText = Math.random().toString(36).slice(2, 8);
   params.set('seed', seedText);
-  // Embedded pages may not be allowed to change the address; the world still works.
-  try { history.replaceState(null, '', `?${params}`); } catch { /* fine */ }
+  try { history.replaceState(null, '', `?${params}`); } catch {}
 }
 
 function stop(text: string, detail: string): void {
@@ -55,7 +54,6 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
 
   const tex = makeTextures();
   const uniforms = makeUniforms(tex);
-  // The start is always near the pink end; the seed only shifts it slightly.
   uniforms.uTintPhase.value.set(1.2 + (seed % 97) / 140, 1.2 + (seed % 89) / 130);
   const world = new World(scene, seed, uniforms, tex);
   const water = makeWater(scene, uniforms, camera);
@@ -78,11 +76,9 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
     water.getRenderTarget().setSize(Math.max(1, Math.round(w * ratio * q.mirror)), Math.max(1, Math.round(h * ratio * q.mirror)));
     uniforms.uFar.value = q.far;
     camera.aspect = w / h;
-    // Phones held sideways are very wide, so narrow the view or the edges stretch.
     camera.fov = w < h ? 76 : w > h * 1.9 ? 57 : 64;
     camera.updateProjectionMatrix();
   };
-  // Watching the canvas itself catches turning the phone and browser bars sliding away.
   new ResizeObserver(resize).observe(canvas);
   resize();
   makeGrain();
@@ -143,7 +139,6 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
   showHelp();
   message.textContent = touch ? 'Tap to enter' : 'Click to enter';
 
-  // Everything in view exists before the first picture.
   world.update(0, 0, 1500);
 
   let last = performance.now(), time = 0, stepAt = 0.5, ring = 0, speed = 0;
@@ -197,15 +192,13 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
   if (params.has('debug')) Object.assign(window, { debug: { player, input, world, renderer, quality, uniforms } });
 }
 
-/** Full screen and landscape, where the browser allows it. iPhones do not, so there you turn the phone yourself. */
 async function goSideways(): Promise<void> {
   try {
     await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
     await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
-  } catch { /* still playable either way up */ }
+  } catch {}
 }
 
-/** Mostly steady, with an occasional short dip. Never more than about two a second. */
 function flicker(t: number, offset: number): number {
   const slot = Math.floor(t * 2 + offset);
   const r = Math.abs(Math.sin(slot * 91.7) * 4375.5) % 1;
@@ -214,7 +207,6 @@ function flicker(t: number, offset: number): number {
   return 1 - Math.sin(p * Math.PI) ** 2 * (0.4 + r * 1.9);
 }
 
-/** Film grain as a still, tiled image: costs nothing per frame. */
 function makeGrain(): void {
   const c = document.createElement('canvas');
   c.width = c.height = 128;

@@ -6,12 +6,10 @@ import { visibleCells } from './streaming';
 import type { Textures } from './textures';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 
-/** Things under the water are skipped when drawing the reflection. */
 export const UNDERWATER_LAYER = 1;
 
 interface LiveCell { group: THREE.Group; lamps: Lamp[]; x: number; z: number }
 
-/** The cells that exist right now. */
 export class World {
   readonly live = new Map<string, LiveCell>();
   private plans: PlanMap;
@@ -25,10 +23,8 @@ export class World {
     this.materials = makeMaterials(uniforms, tex);
   }
 
-  /** Builds and removes cells around a point, spending at most about `budget` milliseconds. */
   update(px: number, pz: number, budget: number): void {
     const reach = this.uniforms.uFar.value;
-    // Walking two metres can bring another cell into range.
     const here = `${Math.round(px / 2)},${Math.round(pz / 2)},${reach}`;
     if (here !== this.last) {
       this.last = here;
@@ -74,7 +70,6 @@ export class World {
     this.live.delete(key);
   }
 
-  /** Passes the lamps nearest to a point on to the shaders, fading out the furthest so none pop. */
   updateLamps(px: number, pz: number): void {
     const near: { d: number; x: number; y: number; z: number; w: number }[] = [];
     const flicker = this.uniforms.uFlicker.value;
@@ -110,15 +105,12 @@ export function makeWater(scene: THREE.Scene, uniforms: Uniforms, camera: THREE.
   m.blendDst = THREE.OneMinusSrcAlphaFactor;
   const mirror = water.getReflectionCamera(camera) as THREE.PerspectiveCamera;
   mirror.layers.set(0);
-  // Reflector cuts the mirrored view off exactly at the water, and ripples then show slivers of
-  // empty background along the walls. Nothing under the water can get in the way here, so undo the cut.
   scene.onBeforeRender = (_r, _s, cam) => {
     if (cam === mirror) mirror.projectionMatrix.copy(camera.projectionMatrix);
   };
   return water;
 }
 
-/** Fills everything beyond the haze with the haze's own colour, treated exactly like the surfaces. */
 export function makeBackdrop(uniforms: Uniforms): THREE.Mesh {
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(90, 90, 90),

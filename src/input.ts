@@ -1,22 +1,17 @@
-/** Keyboard, mouse and touch, turned into "walk this way" and "look this way". */
 export class Input {
   yaw = 0;
   pitch = -0.06;
-  /** Forward and sideways, each -1 to 1. */
   forward = 0;
   side = 0;
   fast = false;
   active = false;
-  /** Set by the on-screen Run button. */
   running = false;
-  /** Called when the mouse is released with Esc. */
   onRelease: () => void = () => {};
 
   private keys = new Set<string>();
   private stick: { id: number; x: number; y: number } | null = null;
   private look: { id: number; x: number; y: number } | null = null;
 
-  /** The two pads are pictures of what the thumbs are doing; touches land on `el`. */
   constructor(private el: HTMLElement, private stickPad: HTMLElement, private lookPad: HTMLElement) {
     addEventListener('keydown', (e) => {
       if (!this.active) return;
@@ -40,12 +35,11 @@ export class Input {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  /** Asks for the mouse. If the browser says no, dragging still works. */
   capture(): void {
     try {
       const p = this.el.requestPointerLock?.() as Promise<void> | undefined;
       p?.catch?.(() => {});
-    } catch { /* dragging still works */ }
+    } catch {}
   }
 
   reset(): void {
@@ -55,7 +49,6 @@ export class Input {
     this.rest(this.lookPad);
   }
 
-  /** Moves a pad under a thumb. */
   private hold(pad: HTMLElement, e: PointerEvent): void {
     pad.classList.add('held');
     pad.style.left = `${e.clientX}px`;
@@ -63,7 +56,6 @@ export class Input {
     this.nudge(pad, 0, 0);
   }
 
-  /** Sends a pad back to its usual corner. */
   private rest(pad: HTMLElement): void {
     pad.classList.remove('held');
     pad.style.left = pad.style.top = '';
@@ -81,7 +73,7 @@ export class Input {
 
   private down(e: PointerEvent): void {
     if (!this.active || document.pointerLockElement === this.el) return;
-    try { this.el.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    try { this.el.setPointerCapture(e.pointerId); } catch {}
     const p = { id: e.pointerId, x: e.clientX, y: e.clientY };
     if (e.pointerType !== 'mouse' && e.clientX < innerWidth / 2 && !this.stick) {
       this.stick = p;
@@ -129,7 +121,6 @@ export class Input {
     }
   }
 
-  /** Reads the current state; call once per frame. */
   poll(): void {
     const k = (...codes: string[]) => (codes.some((c) => this.keys.has(c)) ? 1 : 0);
     let f = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown');

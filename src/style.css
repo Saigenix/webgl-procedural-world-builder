@@ -14,7 +14,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #mute { position: fixed; z-index: 3; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); min-height: 44px; padding: 0 12px; font-size: 13px; opacity: .7; text-shadow: 0 1px 6px #000; }
 #mute:hover, #mute:focus-visible { opacity: 1; }
 
-/* On-screen controls. Pads only show where your thumbs are; the canvas receives the touches. */
 .pad { position: fixed; bottom: max(26px, env(safe-area-inset-bottom)); width: 124px; height: 124px; border: 2px solid rgb(255 255 255 / .42); border-radius: 50%; background: rgb(20 14 18 / .3); pointer-events: none; }
 #stick { left: max(30px, calc(env(safe-area-inset-left) + 12px)); }
 #look { right: max(30px, calc(env(safe-area-inset-right) + 12px)); border-style: dashed; }
@@ -28,11 +27,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #run[aria-pressed="true"] { background: rgb(255 240 250 / .82); color: #241a20; text-shadow: none; }
 #pause { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); min-height: 44px; padding: 0 12px; font-size: 13px; opacity: .8; }
 
-/* Portrait phones are narrow: put Run above the look pad instead of beside it. */
 @media (orientation: portrait) {
   #run { right: max(58px, env(safe-area-inset-right)); bottom: calc(max(26px, env(safe-area-inset-bottom)) + 140px); }
 }
-/* Short landscape screens. */
 @media (max-height: 460px) {
   #enter { padding-bottom: 44px; }
 }

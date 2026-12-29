@@ -4,18 +4,14 @@ import type { Textures } from './textures';
 
 export const SPEC_LAMPS = 8;
 
-/** Values every surface shares; changing one here changes it everywhere. */
 export function makeUniforms(tex: Textures) {
   return {
     uTime: { value: 0 },
-    /** Brightness of the two groups of flickering lamps. */
     uFlicker: { value: new THREE.Vector2(1, 1) },
     uFogColor: { value: new THREE.Color() },
     uFar: { value: 50 },
     uTintPhase: { value: new THREE.Vector2(0, 0) },
-    /** Nearest lamps, for highlights on glossy tiles: position and strength. */
     uLamps: { value: Array.from({ length: SPEC_LAMPS }, () => new THREE.Vector4()) },
-    /** Rings on the water from footsteps: x, z, start time, strength. */
     uRings: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, -100, 0)) },
     uRipples: { value: tex.ripples },
     uGrime: { value: tex.grime },
@@ -26,7 +22,6 @@ export type Uniforms = ReturnType<typeof makeUniforms>;
 const PINK = [1.0, 0.66, 0.92], NEUTRAL = [1.0, 0.95, 0.84], GREEN = [0.68, 1.0, 0.8];
 const TINT_X = 0.034, TINT_Z = 0.029;
 
-/** Colour of the light at a place: drifts between pink, neutral and green. Matches tintAt in the shader. */
 export function tintAt(x: number, z: number, phase: THREE.Vector2): [number, number, number] {
   const t = (Math.sin(x * TINT_X + phase.x) + Math.sin(z * TINT_Z + phase.y)) * 0.5;
   const s = Math.min(1, Math.abs(t) * 1.5);
@@ -36,7 +31,7 @@ export function tintAt(x: number, z: number, phase: THREE.Vector2): [number, num
 
 const vec = (c: number[]) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`;
 
-const COMMON = /* glsl */ `
+const COMMON = `
   uniform float uTime;
   uniform vec2 uFlicker;
   uniform vec3 uFogColor;
@@ -58,7 +53,7 @@ const COMMON = /* glsl */ `
   }
 `;
 
-const VERTEX = /* glsl */ `
+const VERTEX = `
   attribute vec3 light;
   attribute vec3 color;
   varying vec3 vWorld;
@@ -80,7 +75,7 @@ const VERTEX = /* glsl */ `
   }
 `;
 
-const FRAGMENT = /* glsl */ `
+const FRAGMENT = `
   ${COMMON}
   uniform vec4 uLamps[${SPEC_LAMPS}];
   uniform sampler2D uGrime;
@@ -104,7 +99,6 @@ const FRAGMENT = /* glsl */ `
     float sharp = 90.0;
 
     #if defined(FLOOR) || defined(GUIDE)
-      // Water bends the view of whatever lies under it.
       float under = step(vWorld.y, 0.0) * step(0.5, N.y);
       vec2 bend = rippleAt(vWorld.xz) * under;
       uv += bend * 0.026;
@@ -126,7 +120,6 @@ const FRAGMENT = /* glsl */ `
       float missing = step(r, 0.0016);
       base = mix(base, vec3(0.13, 0.115, 0.095), missing);
       base *= mix(0.72, 1.06, smoothstep(0.3, 0.6, grime.x));
-      // A dark, wet band just above the water.
       float wet = 1.0 - smoothstep(0.02, 0.14 + grime.y * 0.42, vWorld.y);
       base *= mix(vec3(1.0), vec3(0.5, 0.47, 0.38), wet * 0.85);
       gloss = 0.55 * (1.0 - missing);
@@ -179,7 +172,7 @@ const FRAGMENT = /* glsl */ `
   }
 `;
 
-const GLOW_VERTEX = /* glsl */ `
+const GLOW_VERTEX = `
   attribute vec3 color;
   varying vec2 vUv;
   varying vec3 vColor;
@@ -196,7 +189,7 @@ const GLOW_VERTEX = /* glsl */ `
     gl_Position = projectionMatrix * view;
   }
 `;
-const GLOW_FRAGMENT = /* glsl */ `
+const GLOW_FRAGMENT = `
   ${COMMON}
   varying vec2 vUv;
   varying vec3 vColor;
@@ -239,7 +232,7 @@ export function makeMaterials(u: Uniforms, tex: Textures): Record<Surface, THREE
 export const WATER_SHADER = {
   name: 'Water',
   uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
-  vertexShader: /* glsl */ `
+  vertexShader: `
     uniform mat4 textureMatrix;
     varying vec4 vProj;
     varying vec3 vWorld;
@@ -249,7 +242,7 @@ export const WATER_SHADER = {
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }
   `,
-  fragmentShader: /* glsl */ `
+  fragmentShader: `
     ${COMMON}
     uniform sampler2D tDiffuse;
     uniform vec4 uRings[5];
@@ -265,7 +258,6 @@ export const WATER_SHADER = {
         float ring = sin(front * 22.0) * exp(-front * front * 14.0) * exp(-age * 1.3) * uRings[i].w * step(0.0, age);
         n += d / r * ring;
       }
-      // Tilt towards the viewer stretches reflections; sideways tilt only shifts them a little.
       vec2 toEye = normalize(V.xz + 1e-4);
       float along = dot(n, toEye), side = dot(n, vec2(-toEye.y, toEye.x));
       vec2 uv = vProj.xy / vProj.w + vec2(side * 0.035, along * 0.13);
@@ -274,7 +266,6 @@ export const WATER_SHADER = {
       float facing = clamp(V.y + along * 0.25, 0.0, 1.0);
       float shine = 0.05 + 0.9 * pow(1.0 - facing, 2.6);
       vec3 tint = tintAt(vWorld.xz);
-      // Longer paths through the water look murkier.
       float murk = 1.0 - exp(-0.28 / max(V.y, 0.12) * 0.55);
       vec3 body = vec3(0.028, 0.042, 0.034) * tint;
       vec3 col = mirror * shine + body * murk * (1.0 - shine);

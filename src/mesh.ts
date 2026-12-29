@@ -1,4 +1,3 @@
-/** Builds the geometry of one cell, with lamp light worked out per vertex. */
 import * as THREE from 'three';
 import { type Cell, DIRS, cellAt, rand } from './layout';
 import {
@@ -14,13 +13,11 @@ const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2]
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/** Growing vertex lists for one surface. */
 class Builder {
   pos: number[] = [];
   nor: number[] = [];
   uv: number[] = [];
   col: number[] = [];
-  /** Where light is sampled: the vertex, nudged off nearby walls. */
   probe: number[] = [];
   light: number[] = [];
   idx: number[] = [];
@@ -34,7 +31,6 @@ class Builder {
     return this.pos.length / 3 - 1;
   }
 
-  /** Four corners in order around the edge, split into a grid. The front faces along n. */
   patch(c: [V3, V3, V3, V3], n: V3, uvOf: (p: V3) => [number, number], nu = 1, nv = 1, col: V3 = [1, 1, 1]): void {
     const mid: V3 = [0, 1, 2].map((i) => (c[0][i] + c[1][i] + c[2][i] + c[3][i]) / 4) as V3;
     const base = this.pos.length / 3;
@@ -54,7 +50,6 @@ class Builder {
       }
   }
 
-  /** Box from a centre and three half-size vectors. */
   box(o: V3, x: V3, y: V3, z: V3, col: V3): void {
     for (const [a, b, c] of [[x, y, z], [y, z, x], [z, x, y]])
       for (const s of [-1, 1]) {
@@ -106,7 +101,6 @@ class Builder {
 
 const LIGHT_RANGE = 9;
 
-/** Lamps and walls that can matter to a cell, in that cell's coordinates. */
 function surroundings(cell: Cell, planOf: (x: number, z: number) => { cell: Cell; plan: Plan }) {
   const lamps: Lamp[] = [];
   const walls: Wall[] = [];
@@ -132,7 +126,6 @@ function surroundings(cell: Cell, planOf: (x: number, z: number) => { cell: Cell
 
 function blocked(walls: Wall[], px: number, pz: number, qx: number, qz: number): boolean {
   for (const w of walls) {
-    // Walls are axis-aligned, so only one coordinate has to be crossed.
     if (w.nx !== 0) {
       if ((px - w.ax) * (qx - w.ax) >= 0) continue;
       const z = pz + ((qz - pz) * (w.ax - px)) / (qx - px);
@@ -146,7 +139,6 @@ function blocked(walls: Wall[], px: number, pz: number, qx: number, qz: number):
   return false;
 }
 
-/** Fills in steady light and the two flicker groups. Pauses regularly so it can be spread over frames. */
 function* bake(b: Builder, lamps: Lamp[], walls: Wall[]): Generator<void> {
   const count = b.pos.length / 3;
   for (let i = 0; i < count; i++) {
@@ -184,14 +176,12 @@ function buildWalls(cell: Cell, plan: Plan, out: Record<Surface, Builder>): void
     const len = Math.hypot(w.bx - w.ax, w.bz - w.az);
     const n: V3 = [w.nx, 0, w.nz];
     const t: V3 = [(w.bx - w.ax) / len, 0, (w.bz - w.az) / len];
-    // Seen from inside the passage, u runs to the right.
     const right: V3 = [n[2], 0, -n[0]];
     const uv = (p: V3): [number, number] => [dot(p, right) / TILE, p[1] / TILE];
     const top = w.pillar ? CEILING : SLOPE_Y;
     const a: V3 = [w.ax, 0, w.az], b: V3 = [w.bx, 0, w.bz];
     const at = (p: V3, y: number): V3 => [p[0], y, p[2]];
     const cols = Math.max(1, Math.round(len / 0.6));
-    // Continue below the floor: only the mirrored view sees it, where ripples peek past the waterline.
     out.wall.patch([at(a, -1.2), at(b, -1.2), at(b, FLOOR), at(a, FLOOR)], n, uv, cols, 1);
     out.wall.patch([at(a, FLOOR), at(b, FLOOR), at(b, top), at(a, top)], n, uv, cols, 5);
     if (w.pillar) continue;
@@ -202,7 +192,6 @@ function buildWalls(cell: Cell, plan: Plan, out: Record<Surface, Builder>): void
     const sl = Math.hypot(SLOPE_IN, CEILING - SLOPE_Y);
     const sn: V3 = [(n[0] * (CEILING - SLOPE_Y)) / sl, -SLOPE_IN / sl, (n[2] * (CEILING - SLOPE_Y)) / sl];
     out.ceiling.patch([at(a, SLOPE_Y), at(b, SLOPE_Y), at(ib, CEILING), at(ia, CEILING)], sn, (p) => [dot(p, right) / PAINT, p[1] / PAINT], cols, 2);
-    // Thin trim where tile meets plaster.
     const [ta, tb] = inset(0.012);
     out.metal.patch([at(ta, SLOPE_Y - 0.05), at(tb, SLOPE_Y - 0.05), at(tb, SLOPE_Y + 0.02), at(ta, SLOPE_Y + 0.02)], n, () => [0, 0], cols, 1, [0.35, 0.34, 0.31]);
 
@@ -250,7 +239,6 @@ function buildFloors(cell: Cell, out: Record<Surface, Builder>): void {
   cell.open.forEach((open, d) => {
     if (!open) return;
     const [dx, dz] = DIRS[d];
-    /** Rectangle across the opening, from distance a to b out from the centre. */
     const across = (half: number, a: number, b: number): [number, number, number, number] =>
       dx ? [Math.min(dx * a, dx * b), Math.max(dx * a, dx * b), -half, half] : [-half, half, Math.min(dz * a, dz * b), Math.max(dz * a, dz * b)];
     rect(out.ceiling, ...across(PASSAGE, r, HALF), CEILING, down, PAINT);
@@ -261,7 +249,6 @@ function buildFloors(cell: Cell, out: Record<Surface, Builder>): void {
         const c = (k: number, h: number): V3 => [o[0] + s[0] * k, h, o[2] + s[2] * k];
         out.floor.patch([c(-PASSAGE, y - STEP_RISE), c(PASSAGE, y - STEP_RISE), c(PASSAGE, y), c(-PASSAGE, y)], [dx, 0, dz],
           (p) => [(p[0] * s[0] + p[2] * s[2]) / TILE, p[1] / TILE], 6, 1);
-        // Yellow edge on each step.
         rect(out.guide, ...across(PASSAGE, a - 0.07, a - 0.01), y + 0.004, up, 0.6);
         if (i < 3) rect(out.floor, ...across(PASSAGE, a, a + STEP_DEPTH), y - STEP_RISE, up, TILE);
       }
@@ -273,7 +260,6 @@ function buildFloors(cell: Cell, out: Record<Surface, Builder>): void {
       rect(out.floor, ...across(PASSAGE, r, HALF), FLOOR, up, TILE);
       rect(out.guide, ...across(g, g, HALF), FLOOR + lift, up, 0.6);
     }
-    // Half a ceiling beam; the neighbour builds the other half.
     const w = PASSAGE - SLOPE_IN + 0.12;
     out.metal.box([dx * (HALF - 0.1), CEILING - 0.05, dz * (HALF - 0.1)], [-dz * w, 0, dx * w], [0, 0.07, 0], [dx * 0.1, 0, dz * 0.1], WHITE);
   });
@@ -284,7 +270,6 @@ function buildPipes(seed: number, cell: Cell, out: Record<Surface, Builder>): vo
   let any = false;
   cell.open.forEach((open, d) => {
     if (!open) return;
-    // The same edge must give the same answer from both sides.
     const ex = cell.x + (d === 1 ? 1 : 0), ez = cell.z + (d === 2 ? 1 : 0);
     if (rand(seed, ex, ez, d % 2 ? 41 : 40) > 0.6) return;
     any = true;
@@ -324,7 +309,6 @@ function buildFittings(plan: Plan, out: Record<Surface, Builder>): void {
   }
 }
 
-/** Remembers recent floor plans, because each cell needs its neighbours' lamps. */
 export class PlanMap {
   private cache = new Map<string, { cell: Cell; plan: Plan }>();
   constructor(readonly seed: number) {}
@@ -341,7 +325,6 @@ export class PlanMap {
   };
 }
 
-/** Builds a cell in small slices; the generator's return value is the finished geometry. */
 export function* buildCell(plans: PlanMap, x: number, z: number): Generator<void, CellGeometry> {
   const { cell, plan } = plans.get(x, z);
   const names: Surface[] = ['wall', 'ceiling', 'floor', 'guide', 'metal', 'panel', 'lamp', 'glow'];

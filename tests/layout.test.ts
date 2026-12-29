@@ -53,7 +53,6 @@ describe('layout', () => {
   it('offers a choice of ways soon, at the start and everywhere else', () => {
     for (const s of seeds) {
       expect(cellAt(s, 0, -1).open).toEqual([true, true, true, true]);
-      // Average run of cells walked before reaching one with three or more openings.
       let total = 0, walks = 0;
       for (let x = -20; x < 20; x++)
         for (let z = -20; z < 20; z++) {

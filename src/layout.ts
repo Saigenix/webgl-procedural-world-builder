@@ -1,6 +1,3 @@
-/** Endless layout. Everything here is a pure function of the seed and cell coordinates. */
-
-/** North, east, south, west as [dx, dz]. North is -z, the way a camera faces by default. */
 export const DIRS: readonly (readonly [number, number])[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 export const opposite = (d: number) => (d + 2) % 4;
 
@@ -9,7 +6,6 @@ export type Kind = 'dead' | 'straight' | 'corner' | 'tee' | 'cross' | 'hall' | '
 export interface Cell {
   x: number;
   z: number;
-  /** Which sides are open, in DIRS order. */
   open: [boolean, boolean, boolean, boolean];
   kind: Kind;
 }
@@ -20,7 +16,6 @@ export function hashSeed(text: string): number {
   return h >>> 0;
 }
 
-/** Repeatable random number in [0, 1) for a place and a purpose (salt). */
 export function rand(seed: number, x: number, z: number, salt: number): number {
   let h = seed ^ Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(z | 0, 0x165667b1) ^ Math.imul(salt | 0, 0x9e3779b1);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
@@ -29,18 +24,12 @@ export function rand(seed: number, x: number, z: number, salt: number): number {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 }
 
-/** Chance of an extra opening. Higher means more junctions and shorter walks between them. */
 const EXTRA_OPENING = 0.36;
 
-/** You start in a straight passage (0, 0) looking at a crossroads just ahead (0, -1). */
 const inIntro = (x: number, z: number) => (x === 0 && z >= -1 && z <= 1) || (x === -1 && z === 0);
 const introSide = (x: number, z: number) => x === 0 && z === 0;
 const introJunction = (x: number, z: number) => x === 0 && z === -1;
 
-/**
- * Every cell opens north or east, so from anywhere you can always walk on for ever.
- * Neighbouring cells tend to agree, which keeps some straight runs.
- */
 function prefersNorth(seed: number, x: number, z: number): boolean {
   if (inIntro(x, z)) return true;
   const block = rand(seed, Math.floor(x / 2), Math.floor(z / 2), 1) < 0.5;
