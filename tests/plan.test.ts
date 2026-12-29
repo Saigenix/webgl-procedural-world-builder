@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cellAt, hashSeed } from '../src/layout';
 import { CELL, FLOOR, LANDING, floorHeight, planCell } from '../src/plan';
 import { Player } from '../src/player';
+import { LEVELS } from '../src/quality';
 import { visibleCells } from '../src/streaming';
 
 const seed = hashSeed('test');
@@ -68,7 +69,7 @@ describe('streaming', () => {
   it('keeps a bounded set of cells on a long walk, always including where you stand', () => {
     let cx = 0, cz = 0;
     for (let i = 0; i < 1000; i++) {
-      const cells = visibleCells(seed, cx * CELL, cz * CELL, 58);
+      const cells = visibleCells(seed, cx * CELL, cz * CELL, LEVELS[0].far);
       expect(cells.length).toBeLessThan(90);
       expect(cells[0]).toEqual({ x: cx, z: cz });
       const c = cellAt(seed, cx, cz);

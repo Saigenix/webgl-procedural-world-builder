@@ -11,7 +11,7 @@ export function makeUniforms(tex: Textures) {
     /** Brightness of the two groups of flickering lamps. */
     uFlicker: { value: new THREE.Vector2(1, 1) },
     uFogColor: { value: new THREE.Color() },
-    uFar: { value: 58 },
+    uFar: { value: 50 },
     uTintPhase: { value: new THREE.Vector2(0, 0) },
     /** Nearest lamps, for highlights on glossy tiles: position and strength. */
     uLamps: { value: Array.from({ length: SPEC_LAMPS }, () => new THREE.Vector4()) },

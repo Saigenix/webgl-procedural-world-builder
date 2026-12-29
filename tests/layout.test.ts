@@ -50,6 +50,34 @@ describe('layout', () => {
     }
   });
 
+  it('offers a choice of ways soon, at the start and everywhere else', () => {
+    for (const s of seeds) {
+      expect(cellAt(s, 0, -1).open).toEqual([true, true, true, true]);
+      // Average run of cells walked before reaching one with three or more openings.
+      let total = 0, walks = 0;
+      for (let x = -20; x < 20; x++)
+        for (let z = -20; z < 20; z++) {
+          const from = cellAt(s, x, z);
+          if (from.open.filter(Boolean).length < 3) continue;
+          for (let d = 0; d < 4; d++) {
+            if (!from.open[d]) continue;
+            let cx = x, cz = z, dir = d, steps = 0;
+            for (;;) {
+              cx += DIRS[dir][0];
+              cz += DIRS[dir][1];
+              steps++;
+              const open = cellAt(s, cx, cz).open;
+              if (open.filter(Boolean).length !== 2) break;
+              dir = [0, 1, 2, 3].find((k) => open[k] && k !== opposite(dir))!;
+            }
+            total += steps;
+            walks++;
+          }
+        }
+      expect(total / walks).toBeLessThan(1.6);
+    }
+  });
+
   it('starts in a straight passage and contains every kind of part', () => {
     const kinds = new Set<string>();
     for (const s of seeds) {

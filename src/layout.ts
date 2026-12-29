@@ -29,27 +29,29 @@ export function rand(seed: number, x: number, z: number, salt: number): number {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 }
 
-const EXTRA_OPENING = 0.15;
+/** Chance of an extra opening. Higher means more junctions and shorter walks between them. */
+const EXTRA_OPENING = 0.36;
 
-/** The first few cells are kept straight so the opening view is a long passage. */
-const inIntro = (x: number, z: number) => (x === 0 || x === -1) && z >= -4 && z <= 3;
-const introSide = (x: number, z: number) => x === 0 && z >= -2 && z <= 1;
+/** You start in a straight passage (0, 0) looking at a crossroads just ahead (0, -1). */
+const inIntro = (x: number, z: number) => (x === 0 && z >= -1 && z <= 1) || (x === -1 && z === 0);
+const introSide = (x: number, z: number) => x === 0 && z === 0;
+const introJunction = (x: number, z: number) => x === 0 && z === -1;
 
 /**
  * Every cell opens north or east, so from anywhere you can always walk on for ever.
- * Neighbouring cells tend to agree, which produces long straight runs.
+ * Neighbouring cells tend to agree, which keeps some straight runs.
  */
 function prefersNorth(seed: number, x: number, z: number): boolean {
   if (inIntro(x, z)) return true;
-  const block = rand(seed, Math.floor(x / 4), Math.floor(z / 4), 1) < 0.5;
-  return rand(seed, x, z, 2) < 0.22 ? !block : block;
+  const block = rand(seed, Math.floor(x / 2), Math.floor(z / 2), 1) < 0.5;
+  return rand(seed, x, z, 2) < 0.3 ? !block : block;
 }
 
 const northOpen = (seed: number, x: number, z: number) =>
   prefersNorth(seed, x, z) || rand(seed, x, z, 3) < EXTRA_OPENING;
 
 function eastOpen(seed: number, x: number, z: number): boolean {
-  if (!prefersNorth(seed, x, z)) return true;
+  if (!prefersNorth(seed, x, z) || introJunction(x, z) || introJunction(x + 1, z)) return true;
   if (introSide(x, z) || introSide(x + 1, z)) return false;
   return rand(seed, x, z, 4) < EXTRA_OPENING;
 }

@@ -20,9 +20,11 @@ Every push to `main` is tested, built and put online by
 
 ## Controls
 
-- Computer: mouse to look, WASD or arrows to walk, Shift to go faster, M for
+- Computer: mouse to look, WASD or arrows to walk, Shift to run, M for
   sound, Esc to pause.
-- Phone: left thumb walks (push fully forward to go faster), right thumb looks.
+- Phone: hold it sideways. The Walk pad is on the left and the Look pad on the
+  right, and touching anywhere on that half works too. Run switches running on
+  and off.
 
 ## Address options
 

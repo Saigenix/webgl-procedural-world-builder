@@ -7,6 +7,8 @@ export class Input {
   side = 0;
   fast = false;
   active = false;
+  /** Set by the on-screen Run button. */
+  running = false;
   /** Called when the mouse is released with Esc. */
   onRelease: () => void = () => {};
 
@@ -14,7 +16,8 @@ export class Input {
   private stick: { id: number; x: number; y: number } | null = null;
   private look: { id: number; x: number; y: number } | null = null;
 
-  constructor(private el: HTMLElement, private knob: HTMLElement) {
+  /** The two pads are pictures of what the thumbs are doing; touches land on `el`. */
+  constructor(private el: HTMLElement, private stickPad: HTMLElement, private lookPad: HTMLElement) {
     addEventListener('keydown', (e) => {
       if (!this.active) return;
       this.keys.add(e.code);
@@ -48,7 +51,27 @@ export class Input {
   reset(): void {
     this.keys.clear();
     this.stick = this.look = null;
-    this.knob.hidden = true;
+    this.rest(this.stickPad);
+    this.rest(this.lookPad);
+  }
+
+  /** Moves a pad under a thumb. */
+  private hold(pad: HTMLElement, e: PointerEvent): void {
+    pad.classList.add('held');
+    pad.style.left = `${e.clientX}px`;
+    pad.style.top = `${e.clientY}px`;
+    this.nudge(pad, 0, 0);
+  }
+
+  /** Sends a pad back to its usual corner. */
+  private rest(pad: HTMLElement): void {
+    pad.classList.remove('held');
+    pad.style.left = pad.style.top = '';
+    this.nudge(pad, 0, 0);
+  }
+
+  private nudge(pad: HTMLElement, x: number, y: number): void {
+    pad.querySelector('i')!.style.transform = `translate(${x}px, ${y}px)`;
   }
 
   private turn(dx: number, dy: number, k: number): void {
@@ -62,19 +85,22 @@ export class Input {
     const p = { id: e.pointerId, x: e.clientX, y: e.clientY };
     if (e.pointerType !== 'mouse' && e.clientX < innerWidth / 2 && !this.stick) {
       this.stick = p;
-      this.knob.hidden = false;
-      this.knob.style.left = `${e.clientX}px`;
-      this.knob.style.top = `${e.clientY}px`;
+      this.hold(this.stickPad, e);
       this.moveKnob(0, 0);
-    } else if (!this.look) this.look = p;
+    } else if (!this.look) {
+      this.look = p;
+      this.lookFrom = { x: e.clientX, y: e.clientY };
+      if (e.pointerType !== 'mouse') this.hold(this.lookPad, e);
+    }
   }
 
+  private lookFrom = { x: 0, y: 0 };
   private stickX = 0;
   private stickY = 0;
   private moveKnob(x: number, y: number): void {
     this.stickX = x;
     this.stickY = y;
-    (this.knob.firstElementChild as HTMLElement).style.transform = `translate(${x * 44}px, ${y * 44}px)`;
+    this.nudge(this.stickPad, x * 46, y * 46);
   }
 
   private drag(e: PointerEvent): void {
@@ -87,15 +113,20 @@ export class Input {
       this.turn(e.clientX - this.look.x, e.clientY - this.look.y, e.pointerType === 'mouse' ? 0.004 : 0.0055);
       this.look.x = e.clientX;
       this.look.y = e.clientY;
+      const x = e.clientX - this.lookFrom.x, y = e.clientY - this.lookFrom.y, far = Math.max(1, Math.hypot(x, y) / 46);
+      this.nudge(this.lookPad, x / far, y / far);
     }
   }
 
   private up(e: PointerEvent): void {
     if (this.stick?.id === e.pointerId) {
       this.stick = null;
-      this.knob.hidden = true;
+      this.rest(this.stickPad);
     }
-    if (this.look?.id === e.pointerId) this.look = null;
+    if (this.look?.id === e.pointerId) {
+      this.look = null;
+      this.rest(this.lookPad);
+    }
   }
 
   /** Reads the current state; call once per frame. */
@@ -103,15 +134,13 @@ export class Input {
     const k = (...codes: string[]) => (codes.some((c) => this.keys.has(c)) ? 1 : 0);
     let f = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown');
     let s = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
-    this.fast = !!k('ShiftLeft', 'ShiftRight');
+    this.fast = this.running || !!k('ShiftLeft', 'ShiftRight');
     if (this.stick) {
       const l = Math.hypot(this.stickX, this.stickY);
       if (l > 0.12) {
         f -= this.stickY;
         s += this.stickX;
       }
-      // Pushing the stick all the way forward walks faster.
-      this.fast ||= this.stickY < -0.95;
     }
     const l = Math.hypot(f, s);
     this.forward = l > 1 ? f / l : f;

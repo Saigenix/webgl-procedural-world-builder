@@ -63,7 +63,7 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
   scene.add(water, backdrop);
 
   const player = new Player(seed);
-  const input = new Input(canvas, $('stick'));
+  const input = new Input(canvas, $('stick'), $('look'));
   const sound = new Sound();
 
   const asked = params.get('quality');
@@ -72,16 +72,18 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
 
   const resize = () => {
     const q = LEVELS[quality.level];
-    const w = innerWidth, h = innerHeight, ratio = Math.min(devicePixelRatio, q.pixels);
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, ratio = Math.min(devicePixelRatio, q.pixels);
     renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     water.getRenderTarget().setSize(Math.max(1, Math.round(w * ratio * q.mirror)), Math.max(1, Math.round(h * ratio * q.mirror)));
     uniforms.uFar.value = q.far;
     camera.aspect = w / h;
-    camera.fov = w < h ? 76 : 64;
+    // Phones held sideways are very wide, so narrow the view or the edges stretch.
+    camera.fov = w < h ? 76 : w > h * 1.9 ? 57 : 64;
     camera.updateProjectionMatrix();
   };
-  addEventListener('resize', resize);
+  // Watching the canvas itself catches turning the phone and browser bars sliding away.
+  new ResizeObserver(resize).observe(canvas);
   resize();
   makeGrain();
 
@@ -90,17 +92,27 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
     enter.hidden = true;
     input.active = true;
     sound.start();
-    if (!touch) input.capture();
+    if (touch) {
+      $('controls').hidden = false;
+      void goSideways();
+    } else input.capture();
   };
   const pause = () => {
     input.active = false;
     input.reset();
+    $('controls').hidden = true;
     sound.pause();
     stop('Paused', touch ? 'Tap to carry on' : 'Click to carry on');
   };
   let lost = false;
   enter.addEventListener('click', start);
   input.onRelease = pause;
+  $('pause').addEventListener('click', pause);
+  const runButton = $('run');
+  runButton.addEventListener('click', () => {
+    input.running = !input.running;
+    runButton.setAttribute('aria-pressed', String(input.running));
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && input.active) pause();
   });
@@ -120,9 +132,15 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
     document.exitPointerLock?.();
     stop('The picture was lost', 'Your device ran low on graphics memory. Tap to reload the same place.');
   });
-  help.textContent = touch
-    ? 'Left thumb walks, right thumb looks around'
-    : 'Mouse to look, WASD or arrows to walk, Shift to go faster, M for sound';
+  const sideways = matchMedia('(orientation: landscape)');
+  const showHelp = () => {
+    if (enter.hidden || lost) return;
+    help.textContent = !touch
+      ? 'Mouse to look, WASD or arrows to walk, Shift to run, M for sound'
+      : sideways.matches ? 'Left thumb walks, right thumb looks around' : 'Best with your phone turned sideways';
+  };
+  sideways.addEventListener('change', showHelp);
+  showHelp();
   message.textContent = touch ? 'Tap to enter' : 'Click to enter';
 
   // Everything in view exists before the first picture.
@@ -142,14 +160,14 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
     input.poll();
     const moving = Math.hypot(input.forward, input.side);
     const wading = player.floor < -0.05;
-    const goal = (input.fast ? 3.5 : 2.0) * (wading ? 1 : 1.1);
+    const goal = (input.fast ? 4.4 : 2.6) * (wading ? 1 : 1.1);
     speed += ((moving > 0 ? goal : 0) - speed) * (1 - Math.exp(-dt * 7));
     const s = Math.sin(input.yaw), c = Math.cos(input.yaw);
     if (moving > 0) player.move(input.side * c - input.forward * s, -input.side * s - input.forward * c, speed, dt);
     else player.move(0, 0, 0, dt);
 
     if (player.walked > stepAt) {
-      stepAt = player.walked + (input.fast ? 0.95 : 0.72);
+      stepAt = player.walked + (input.fast ? 1.15 : 0.85);
       sound.step(wading, input.fast);
       if (wading) {
         uniforms.uRings.value[ring].set(player.x, player.z, time, input.fast ? 1.1 : 0.7);
@@ -157,7 +175,7 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
       }
     }
 
-    const bob = calm.matches ? 0 : Math.sin(player.walked * 4.36) * 0.022;
+    const bob = calm.matches ? 0 : Math.sin(player.walked * 3.7) * 0.022;
     camera.position.set(player.x, player.floor + 1.62 + bob, player.z);
     camera.rotation.set(input.pitch, input.yaw, calm.matches ? 0 : Math.sin(time * 0.37) * 0.0025);
     camera.updateMatrixWorld();
@@ -177,6 +195,14 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
   requestAnimationFrame(frame);
 
   if (params.has('debug')) Object.assign(window, { debug: { player, input, world, renderer, quality, uniforms } });
+}
+
+/** Full screen and landscape, where the browser allows it. iPhones do not, so there you turn the phone yourself. */
+async function goSideways(): Promise<void> {
+  try {
+    await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+    await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
+  } catch { /* still playable either way up */ }
 }
 
 /** Mostly steady, with an occasional short dip. Never more than about two a second. */

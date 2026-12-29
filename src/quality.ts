@@ -2,11 +2,11 @@ export interface Quality { pixels: number; mirror: number; far: number }
 
 /** From best to fastest: screen resolution first, then reflection, then view distance. */
 export const LEVELS: readonly Quality[] = [
-  { pixels: 2, mirror: 0.6, far: 58 },
-  { pixels: 1.5, mirror: 0.5, far: 58 },
-  { pixels: 1.1, mirror: 0.5, far: 58 },
-  { pixels: 1, mirror: 0.35, far: 52 },
-  { pixels: 0.75, mirror: 0.3, far: 42 },
+  { pixels: 2, mirror: 0.6, far: 50 },
+  { pixels: 1.5, mirror: 0.5, far: 50 },
+  { pixels: 1.1, mirror: 0.5, far: 48 },
+  { pixels: 1, mirror: 0.35, far: 44 },
+  { pixels: 0.75, mirror: 0.3, far: 38 },
 ];
 
 /** Watches frame times and says when to drop a level. It never goes back up, to avoid see-sawing. */

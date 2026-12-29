@@ -12,7 +12,15 @@
   <body>
     <canvas id="view"></canvas>
     <div id="film" aria-hidden="true"></div>
-    <div id="stick" hidden aria-hidden="true"><i></i></div>
+    <div id="controls" hidden>
+      <div id="stick" class="pad" aria-hidden="true">
+        <svg viewBox="0 0 120 120"><path d="M53 17l7-7 7 7M53 103l7 7 7-7M17 53l-7 7 7 7M103 53l7 7-7 7" /></svg>
+        <i></i><b>Walk</b>
+      </div>
+      <div id="look" class="pad" aria-hidden="true"><i></i><b>Look</b></div>
+      <button id="run" type="button" aria-pressed="false">Run</button>
+      <button id="pause" type="button">Pause</button>
+    </div>
     <button id="enter" type="button">
       <span id="message">Tap to enter</span>
       <span id="help"></span>
