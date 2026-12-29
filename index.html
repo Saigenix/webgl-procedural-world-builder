@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a1719" />
+    <meta name="description" content="An endless flooded passage to wander through." />
+    <title>Low Water</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23241f22'/%3E%3Crect x='3' y='4' width='10' height='2' fill='%23ffd9f2'/%3E%3Crect x='4' y='9' width='8' height='1' fill='%23b893aa'/%3E%3Crect x='5' y='12' width='5' height='1' fill='%23715a69'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="film" aria-hidden="true"></div>
+    <div id="stick" hidden aria-hidden="true"><i></i></div>
+    <button id="enter" type="button">
+      <span id="message">Tap to enter</span>
+      <span id="help"></span>
+    </button>
+    <button id="mute" type="button" aria-pressed="false">Sound on</button>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
