@@ -59,7 +59,7 @@ function run(renderer: THREE.WebGLRenderer, seed: number): void {
   // The start is always near the pink end; the seed only shifts it slightly.
   uniforms.uTintPhase.value.set(1.2 + (seed % 97) / 140, 1.2 + (seed % 89) / 130);
   const world = new World(scene, seed, uniforms, tex);
-  const water = makeWater(uniforms, camera);
+  const water = makeWater(scene, uniforms, camera);
   scene.add(water);
 
   const player = new Player(seed);

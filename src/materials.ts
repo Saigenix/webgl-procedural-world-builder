@@ -23,7 +23,7 @@ export function makeUniforms(tex: Textures) {
 }
 export type Uniforms = ReturnType<typeof makeUniforms>;
 
-const PINK = [1.0, 0.66, 0.92], NEUTRAL = [1.0, 0.95, 0.84], GREEN = [0.6, 1.0, 0.76];
+const PINK = [1.0, 0.66, 0.92], NEUTRAL = [1.0, 0.95, 0.84], GREEN = [0.68, 1.0, 0.8];
 const TINT_X = 0.034, TINT_Z = 0.029;
 
 /** Colour of the light at a place: drifts between pink, neutral and green. Matches tintAt in the shader. */
@@ -107,7 +107,7 @@ const FRAGMENT = /* glsl */ `
       // Water bends the view of whatever lies under it.
       float under = step(vWorld.y, 0.0) * step(0.5, N.y);
       vec2 bend = rippleAt(vWorld.xz) * under;
-      uv += bend * 0.045;
+      uv += bend * 0.026;
     #endif
 
     #if defined(WALL) || defined(FLOOR) || defined(GUIDE) || defined(CEILING)
@@ -123,7 +123,7 @@ const FRAGMENT = /* glsl */ `
       vec2 cell = floor(uv * 16.0);
       vec2 place = floor((vWorld.xz + 6.0) / 12.0);
       float r = fract(sin(dot(cell, vec2(12.99, 78.23)) + dot(mod(place, 97.0), vec2(3.17, 7.31)) + dot(N.xz, vec2(1.7, 2.9))) * 43758.5);
-      float missing = step(r, 0.0035);
+      float missing = step(r, 0.0016);
       base = mix(base, vec3(0.13, 0.115, 0.095), missing);
       base *= mix(0.72, 1.06, smoothstep(0.3, 0.6, grime.x));
       // A dark, wet band just above the water.
@@ -134,8 +134,8 @@ const FRAGMENT = /* glsl */ `
       lit += lit * max(0.0, rippleAt(vWorld.xz * 1.4 + vWorld.y).x) * exp(-max(vWorld.y, 0.0) * 1.6) * 0.8;
     #endif
     #ifdef CEILING
-      lit *= 1.0 + (tilt.x + tilt.y) * 0.25;
-      base *= mix(0.68, 1.05, smoothstep(0.3, 0.62, grime.x));
+      lit *= 1.55 + (tilt.x + tilt.y) * 0.4;
+      base *= mix(0.8, 1.05, smoothstep(0.3, 0.62, grime.x));
     #endif
     #if defined(FLOOR) || defined(GUIDE)
       base *= mix(0.6, 1.1, smoothstep(0.3, 0.62, grime.x));
@@ -166,7 +166,7 @@ const FRAGMENT = /* glsl */ `
       shine *= gloss * smoothstep(0.02, 0.25, lit) * (0.35 + 0.65 * pow(1.0 - max(dot(N, V), 0.0), 2.0));
     }
 
-    vec3 col = base * tint * (lit + 0.035) + tint * shine * 1.6 + emit;
+    vec3 col = base * tint * (lit + 0.06) + tint * shine * 1.6 + emit;
 
     #ifdef LAMP
       float power = vColor.x + dot(vColor.yz, uFlicker);
@@ -257,7 +257,7 @@ export const WATER_SHADER = {
     varying vec3 vWorld;
     void main() {
       vec3 V = normalize(cameraPosition - vWorld);
-      vec2 n = rippleAt(vWorld.xz) + 0.35 * rippleAt(vWorld.xz * 2.7 + 11.0);
+      vec2 n = rippleAt(vWorld.xz) * 0.85 + 0.55 * rippleAt(vWorld.xz * 2.7 + 11.0) + 0.3 * rippleAt(vWorld.xz * 6.1 + 5.0);
       for (int i = 0; i < 5; i++) {
         vec2 d = vWorld.xz - uRings[i].xy;
         float r = length(d) + 1e-3, age = uTime - uRings[i].z;

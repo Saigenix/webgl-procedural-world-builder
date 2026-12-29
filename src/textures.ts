@@ -96,7 +96,7 @@ function plaster() {
   return paint(512, (u, v) => {
     const big = fbm(u, v, 3, 5, 21), fine = fbm(u, v, 40, 3, 22);
     const stain = smooth(0.56, 0.72, fbm(u, v, 4, 5, 23));
-    const k = 0.62 + 0.14 * big + 0.06 * (fine - 0.5) - 0.13 * stain;
+    const k = 0.62 + 0.14 * big + 0.06 * (fine - 0.5) - 0.06 * stain;
     return {
       r: k, g: k * (0.985 - 0.03 * stain), b: k * (0.94 - 0.1 * stain),
       nx: (fbm(u + 0.004, v, 40, 3, 22) - fine) * 2.2, ny: (fbm(u, v + 0.004, 40, 3, 22) - fine) * 2.2,

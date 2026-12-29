@@ -96,7 +96,7 @@ export class World {
   }
 }
 
-export function makeWater(uniforms: Uniforms, camera: THREE.Camera): Reflector {
+export function makeWater(scene: THREE.Scene, uniforms: Uniforms, camera: THREE.PerspectiveCamera): Reflector {
   const water = new Reflector(new THREE.PlaneGeometry(140, 140), { shader: WATER_SHADER, multisample: 0, clipBias: 0.002 });
   water.rotation.x = -Math.PI / 2;
   water.renderOrder = 1;
@@ -108,6 +108,12 @@ export function makeWater(uniforms: Uniforms, camera: THREE.Camera): Reflector {
   m.blending = THREE.CustomBlending;
   m.blendSrc = THREE.OneFactor;
   m.blendDst = THREE.OneMinusSrcAlphaFactor;
-  water.getReflectionCamera(camera as THREE.PerspectiveCamera).layers.set(0);
+  const mirror = water.getReflectionCamera(camera) as THREE.PerspectiveCamera;
+  mirror.layers.set(0);
+  // Reflector cuts the mirrored view off exactly at the water, and ripples then show slivers of
+  // empty background along the walls. Nothing under the water can get in the way here, so undo the cut.
+  scene.onBeforeRender = (_r, _s, cam) => {
+    if (cam === mirror) mirror.projectionMatrix.copy(camera.projectionMatrix);
+  };
   return water;
 }

@@ -191,6 +191,8 @@ function buildWalls(cell: Cell, plan: Plan, out: Record<Surface, Builder>): void
     const a: V3 = [w.ax, 0, w.az], b: V3 = [w.bx, 0, w.bz];
     const at = (p: V3, y: number): V3 => [p[0], y, p[2]];
     const cols = Math.max(1, Math.round(len / 0.6));
+    // Continue below the floor: only the mirrored view sees it, where ripples peek past the waterline.
+    out.wall.patch([at(a, -1.2), at(b, -1.2), at(b, FLOOR), at(a, FLOOR)], n, uv, cols, 1);
     out.wall.patch([at(a, FLOOR), at(b, FLOOR), at(b, top), at(a, top)], n, uv, cols, 5);
     if (w.pillar) continue;
 
